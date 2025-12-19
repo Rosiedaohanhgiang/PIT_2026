@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Build Talents - Strategic C&B Master System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        btOrange: '#FF9800',
+                        btGreen: '#009688',
+                        btDark: '#1a237e', // Xanh đậm Build Talents
+                        btBlueLight: '#5C6BC0',
+                        btBg: '#f0f2f5'
+                    },
+                    fontFamily: {
+                        oswald: ['Oswald', 'sans-serif'],
+                        roboto: ['Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #f0f2f5; }
+        h1, h2, h3, h4, .brand-font { font-family: 'Oswald', sans-serif; }
+        
+        /* Custom UI Elements */
+        .nav-item.active { border-bottom: 3px solid #FF9800; color: #FF9800; }
+        .nav-item { color: #fff; opacity: 0.8; transition: all 0.3s; }
+        .nav-item:hover { opacity: 1; color: #FF9800; }
+        
+        /* Toggle Switch */
+        .toggle-checkbox:checked { right: 0; border-color: #009688; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #009688; }
+        
+        /* Smooth Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #e0e0e0; }
+        ::-webkit-scrollbar-thumb { background: #90A4AE; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #009688; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-gray-800">
+
+    <header class="bg-btDark text-white shadow-xl sticky top-0 z-50">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-3">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-btOrange rounded flex items-center justify-center font-bold text-xl shadow-lg border border-white/30">BT</div>
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-bold uppercase tracking-wide leading-none">Strategic C&B Master</h1>
+                        <p class="text-[10px] md:text-xs text-btGreen font-medium tracking-widest uppercase bg-white/10 px-1 rounded inline-block mt-1">Powered by Rosie Dao</p>
+                    </div>
+                </div>
+                
+                <nav class="hidden md:flex space-x-8 text-sm font-bold uppercase tracking-wide">
+                    <button onclick="switchView('calculator')" id="nav-calculator" class="nav-item active py-2">Công cụ Tính</button>
+                    <button onclick="switchView('situations')" id="nav-situations" class="nav-item py-2">Tình huống Đặc biệt</button>
+                    <button onclick="switchView('guide')" id="nav-guide" class="nav-item py-2">Hướng dẫn</button>
+                </nav>
+
+                <button onclick="copyReport()" class="hidden md:flex items-center bg-btGreen hover:bg-teal-600 text-white px-4 py-2 rounded shadow transition text-sm font-bold border border-white/20">
+                    <i class="fas fa-copy mr-2"></i> Copy Báo Cáo
+                </button>
+            </div>
+            
+            <div class="md:hidden flex justify-around border-t border-white/10 py-2 text-xs font-bold">
+                <button onclick="switchView('calculator')" class="text-white hover:text-btOrange">TÍNH TOÁN</button>
+                <button onclick="switchView('situations')" class="text-white hover:text-btOrange">TÌNH HUỐNG</button>
+                <button onclick="switchView('guide')" class="text-white hover:text-btOrange">HƯỚNG DẪN</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-6">
+
+        <div id="view-calculator" class="animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <div class="lg:col-span-4 space-y-4">
+                    <div class="bg-white p-1 rounded-lg shadow flex border border-gray-200">
+                        <button onclick="setMode('GROSS_TO_NET')" id="btn-g2n" class="flex-1 py-3 text-sm font-bold uppercase rounded bg-btDark text-white shadow-lg transition-all">Gross &rarr; Net</button>
+                        <button onclick="setMode('NET_TO_GROSS')" id="btn-n2g" class="flex-1 py-3 text-sm font-bold uppercase rounded text-gray-500 hover:bg-gray-100 transition-all">Net &rarr; Gross</button>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-lg border-t-4 border-btOrange overflow-hidden p-5 space-y-5">
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-[10px] font-bold text-gray-500 uppercase">1. Giai đoạn (GTGC)</label>
+                                <select id="period-select" onchange="updatePeriodConfig()" class="w-full mt-1 border border-gray-300 rounded p-1 text-sm bg-gray-50 focus:border-btOrange">
+                                    <option value="PAST">Quá khứ (9tr)</option>
+                                    <option value="PRESENT" selected>Hiện tại (11tr)</option>
+                                    <option value="FUTURE">Tương lai</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-gray-500 uppercase">2. Đối tượng Thuế</label>
+                                <select id="tax-object" onchange="calculate()" class="w-full mt-1 border border-gray-300 rounded p-1 text-sm bg-blue-50 focus:border-btOrange text-btDark font-medium">
+                                    <option value="RESIDENT">Cư trú (Lũy tiến)</option>
+                                    <option value="FREELANCE">Vãng lai (10%)</option>
+                                    <option value="NON_RESIDENT">Expat (20%)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-bold text-btDark uppercase" id="income-label">Tổng Thu nhập (Gross)</label>
+                            <div class="relative mt-1">
+                                <span class="absolute left-3 top-2 text-gray-400 font-bold">₫</span>
+                                <input type="text" id="income-input" onkeyup="formatCurrencyInput(this)" class="w-full border-2 border-btDark rounded p-2 pl-8 text-lg font-bold text-btDark focus:outline-none focus:border-btOrange" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div class="bg-green-50 p-3 rounded border border-green-200">
+                            <label class="text-[10px] font-bold text-btGreen uppercase flex justify-between items-center">
+                                <span><i class="fas fa-leaf mr-1"></i> Khoản Miễn Thuế TNCN</span>
+                            </label>
+                            <input type="text" id="nontax-input" onkeyup="formatCurrencyInput(this)" class="w-full mt-1 border border-green-300 rounded p-1 text-sm text-btDark bg-white" placeholder="VD: Tiền ăn, điện thoại...">
+                        </div>
+
+                        <div id="insurance-config-group" class="bg-gray-50 p-3 rounded border border-gray-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-[10px] font-bold text-gray-500 uppercase flex items-center">
+                                    <i class="fas fa-shield-alt mr-1"></i> Mức đóng Bảo Hiểm
+                                </label>
+                                <div class="flex items-center">
+                                    <span class="text-[10px] mr-2 text-gray-500 italic" id="ins-toggle-text">Theo lương chính</span>
+                                    <div class="relative inline-block w-8 align-middle select-none">
+                                        <input type="checkbox" id="ins-toggle" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 left-0 transition-all duration-300" onclick="toggleInsuranceInput()"/>
+                                        <label for="ins-toggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-gray-300 cursor-pointer"></label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="ins-custom-area" class="hidden animate-fade-in-down">
+                                <input type="text" id="ins-base-input" onkeyup="formatCurrencyInput(this)" class="w-full border border-gray-300 rounded p-1 text-sm text-btDark" placeholder="Nhập mức lương đóng BH...">
+                                <p class="text-[10px] text-gray-400 mt-1">*Nhập mức lương cơ bản đóng BHXH</p>
+                            </div>
+                        </div>
+
+                        <div id="resident-config" class="grid grid-cols-2 gap-4 border-t border-gray-100 pt-3">
+                            <div>
+                                <label class="text-[10px] font-bold text-gray-500 uppercase">Người phụ thuộc</label>
+                                <div class="flex items-center mt-1">
+                                    <button onclick="adjustDependents(-1)" class="w-8 h-8 bg-gray-200 rounded-l hover:bg-gray-300">-</button>
+                                    <input type="number" id="dependents-input" value="0" class="w-full h-8 text-center border-y border-gray-200 font-bold text-sm bg-white" readonly>
+                                    <button onclick="adjustDependents(1)" class="w-8 h-8 bg-gray-200 rounded-r hover:bg-gray-300">+</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-gray-500 uppercase">Vùng (Lương TT)</label>
+                                <select id="region-select" onchange="calculate()" class="w-full mt-1 border border-gray-300 rounded h-8 text-xs p-1">
+                                    <option value="4960000">Vùng I (4.96tr)</option>
+                                    <option value="4410000">Vùng II (4.41tr)</option>
+                                    <option value="3860000">Vùng III (3.86tr)</option>
+                                    <option value="3450000">Vùng IV (3.45tr)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button onclick="calculate()" class="w-full bg-btOrange hover:bg-orange-600 text-white font-bold py-3 rounded shadow-lg transition uppercase brand-font text-lg flex justify-center items-center">
+                            TÍNH TOÁN NGAY <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8 space-y-6">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-lg shadow border-l-4 border-btGreen relative overflow-hidden">
+                            <div class="absolute right-0 top-0 p-2 opacity-10"><i class="fas fa-wallet text-5xl text-btGreen"></i></div>
+                            <span class="text-xs font-bold text-gray-400 uppercase">Thực Lĩnh (Net)</span>
+                            <div class="text-3xl font-bold text-btGreen brand-font mt-1" id="res-net">0</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow border-l-4 border-red-500 relative overflow-hidden">
+                            <div class="absolute right-0 top-0 p-2 opacity-10"><i class="fas fa-landmark text-5xl text-red-500"></i></div>
+                            <span class="text-xs font-bold text-gray-400 uppercase">Thuế TNCN</span>
+                            <div class="text-3xl font-bold text-red-500 brand-font mt-1" id="res-tax">0</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow border-l-4 border-btDark relative overflow-hidden">
+                            <div class="absolute right-0 top-0 p-2 opacity-10"><i class="fas fa-file-contract text-5xl text-btDark"></i></div>
+                            <span class="text-xs font-bold text-gray-400 uppercase">Tổng Gross</span>
+                            <div class="text-3xl font-bold text-btDark brand-font mt-1" id="res-gross">0</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                        <div class="bg-gradient-to-r from-btDark to-btBlueLight text-white px-5 py-3 flex justify-between items-center">
+                            <h3 class="font-bold brand-font text-lg"><i class="fas fa-list-ul mr-2"></i>Bảng Phân Tích Lương (Payslip Breakdown)</h3>
+                            <span class="text-[10px] bg-white/20 px-2 py-1 rounded">VND</span>
+                        </div>
+                        
+                        <div class="p-6 grid grid-cols-1 xl:grid-cols-2 gap-8">
+                            <div class="space-y-3 text-sm text-gray-700">
+                                <div class="flex justify-between border-b border-gray-100 pb-2">
+                                    <span class="font-bold text-btDark">1. TỔNG THU NHẬP (GROSS)</span>
+                                    <span class="font-bold text-btDark text-base" id="detail-gross">0</span>
+                                </div>
+                                
+                                <div class="pl-4 space-y-1 text-xs border-l-2 border-gray-200">
+                                    <div class="flex justify-between text-btGreen">
+                                        <span>Trong đó Thu nhập miễn thuế:</span>
+                                        <span id="detail-nontax">0</span>
+                                    </div>
+                                    <div class="flex justify-between text-gray-500">
+                                        <span>Thu nhập chịu thuế (Gross - Miễn thuế):</span>
+                                        <span id="detail-gross-taxable">0</span>
+                                    </div>
+                                </div>
+
+                                <div class="bg-orange-50 p-3 rounded border border-orange-100 space-y-2 mt-2">
+                                    <div class="flex justify-between font-bold text-btOrange text-xs uppercase">
+                                        <span>2. Các khoản Bảo Hiểm</span>
+                                        <span class="font-normal italic text-[10px]" id="detail-ins-base-label">(Full)</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs text-gray-600 pl-2">
+                                        <span>BHXH (8%) + BHYT (1.5%) + BHTN (1%):</span>
+                                        <span id="detail-total-ins">0</span>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2 mt-2">
+                                    <div class="flex justify-between text-gray-600 text-xs">
+                                        <span>Thu nhập trước thuế (Sau BH):</span>
+                                        <span id="detail-before-tax" class="font-medium">0</span>
+                                    </div>
+                                    <div id="row-deductions" class="flex justify-between text-gray-500 text-xs pl-2">
+                                        <span>Giảm trừ gia cảnh:</span>
+                                        <span id="detail-deductions">0</span>
+                                    </div>
+                                    <div class="flex justify-between font-bold text-btDark bg-gray-100 p-2 rounded">
+                                        <span>3. Thu nhập Tính thuế (TNTT):</span>
+                                        <span id="detail-taxable-income">0</span>
+                                    </div>
+                                    <div class="flex justify-between font-bold text-red-600 text-lg border-t-2 border-red-100 pt-2">
+                                        <span>4. THUẾ TNCN PHẢI NỘP:</span>
+                                        <span id="detail-pit">0</span>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between font-bold text-btGreen text-xl bg-green-50 p-2 rounded border border-green-200 mt-2">
+                                    <span>5. THỰC LĨNH (NET):</span>
+                                    <span id="detail-final-net">0</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col h-full">
+                                <div class="flex-grow flex items-center justify-center relative min-h-[200px]">
+                                    <canvas id="salaryChart"></canvas>
+                                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                        <span class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Cấu trúc</span>
+                                    </div>
+                                </div>
+                                <div class="mt-4 bg-btDark text-white p-4 rounded shadow-lg border-l-4 border-btOrange">
+                                    <h4 class="font-bold text-btOrange text-xs uppercase mb-2"><i class="fas fa-lightbulb mr-1"></i> Góc nhìn chuyên gia Build Talents:</h4>
+                                    <p id="expert-advice" class="text-xs leading-relaxed opacity-90 font-light">
+                                        Vui lòng nhập dữ liệu để nhận phân tích chiến lược...
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-situations" class="hidden animate-fade-in max-w-5xl mx-auto">
+            <h2 class="text-3xl font-bold text-btDark mb-6 brand-font border-b-4 border-btOrange inline-block pb-1">Tình Huống Đặc Biệt (Case Studies)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow hover:shadow-xl transition border-t-4 border-btGreen">
+                    <h3 class="text-xl font-bold text-btGreen mb-3 uppercase"><i class="fas fa-user-clock mr-2"></i>1. Lương Thử Việc (Probation)</h3>
+                    <p class="text-gray-600 text-sm mb-3 font-medium">Lương thường là 85%. Khấu trừ thuế thế nào?</p>
+                    <ul class="list-disc pl-5 text-sm text-gray-600 space-y-2">
+                        <li><b>Hợp đồng thử việc:</b> Khấu trừ <b>10%</b> tại nguồn nếu thu nhập > 2 triệu/lần. (Không đóng BHXH).</li>
+                        <li><b>Cam kết 08/CK-TNCN:</b> Nếu nhân sự cam kết tổng thu nhập năm dưới 132 triệu, tạm thời không khấu trừ 10%.</li>
+                        <li><b>Gộp vào HĐLĐ chính thức:</b> Nếu ký tiếp HĐLĐ > 3 tháng, có thể cộng dồn thu nhập thử việc để tính theo biểu lũy tiến vào cuối năm.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow hover:shadow-xl transition border-t-4 border-btOrange">
+                    <h3 class="text-xl font-bold text-btOrange mb-3 uppercase"><i class="fas fa-gift mr-2"></i>2. Lương Tháng 13 & Thưởng Tết</h3>
+                    <p class="text-gray-600 text-sm mb-3 font-medium">Có phải đóng Bảo hiểm và Thuế không?</p>
+                    <ul class="list-disc pl-5 text-sm text-gray-600 space-y-2">
+                        <li><b>Bảo hiểm:</b> <span class="text-green-600 font-bold">KHÔNG</span> phải đóng BHXH, BHYT, BHTN cho khoản thưởng này.</li>
+                        <li><b>Thuế TNCN:</b> <span class="text-red-500 font-bold">CÓ</span> tính thuế. Cộng vào thu nhập chịu thuế của tháng nhận thưởng và tính theo biểu lũy tiến.</li>
+                        <li><i>Chiến lược:</i> Một số công ty chọn cách "rải" thưởng ra các tháng để giảm thuế suất biên (cần thận trọng pháp lý).</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow hover:shadow-xl transition border-t-4 border-btDark">
+                    <h3 class="text-xl font-bold text-btDark mb-3 uppercase"><i class="fas fa-plane-departure mr-2"></i>3. Người Nước Ngoài (Expat)</h3>
+                    <ul class="list-disc pl-5 text-sm text-gray-600 space-y-2">
+                        <li><b>Không cư trú (Non-resident):</b> Ở VN dưới 183 ngày. Thuế suất phẳng <b>20%</b> trên thu nhập chịu thuế.</li>
+                        <li><b>Cư trú (Resident):</b> Ở VN >= 183 ngày. Tính lũy tiến như người Việt.</li>
+                        <li><b>Phúc lợi miễn thuế Expat:</b> Tiền học phí con cái (trả cho trường), Vé máy bay về phép (1 lần/năm), Tiền nhà ở (tính thuế tối đa 15% tổng thu nhập).</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow hover:shadow-xl transition border-t-4 border-blue-500">
+                    <h3 class="text-xl font-bold text-blue-600 mb-3 uppercase"><i class="fas fa-file-signature mr-2"></i>4. Rủi ro Hợp đồng NET</h3>
+                    <ul class="list-disc pl-5 text-sm text-gray-600 space-y-2">
+                        <li><b>Quy đổi (Gross-up):</b> Khi ký Net, công ty phải quy đổi ra Gross để nộp thuế/BH. Chi phí thực tế luôn cao hơn lương Net rất nhiều.</li>
+                        <li><b>Định nghĩa sai:</b> Cần ghi rõ trong HĐ: "Net là khoản thực nhận sau khi đã trừ các khoản trích nộp bắt buộc".</li>
+                        <li><b>Tranh chấp:</b> Khi nhân viên nghỉ việc giữa chừng, việc quyết toán thuế cho HĐ Net thường phức tạp.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-8 text-center">
+                 <button onclick="switchView('calculator')" class="bg-btDark text-white px-8 py-3 rounded-full font-bold uppercase hover:bg-btOrange transition shadow-lg">Quay lại Tính Toán</button>
+            </div>
+        </div>
+
+        <div id="view-guide" class="hidden animate-fade-in max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-3xl font-bold text-btDark mb-6 brand-font border-b-2 border-gray-200 pb-2">Hướng Dẫn Sử Dụng App</h2>
+            
+            <div class="space-y-8">
+                <div class="flex">
+                    <div class="flex-shrink-0 w-10 h-10 bg-btOrange rounded-full flex items-center justify-center text-white font-bold mr-4">1</div>
+                    <div>
+                        <h3 class="text-lg font-bold text-btDark">Thiết lập Thông số Đầu vào</h3>
+                        <p class="text-gray-600 text-sm mt-1">
+                            Chọn <b>Giai đoạn</b> (áp dụng mức giảm trừ gia cảnh nào), và <b>Đối tượng thuế</b> (NV chính thức hay thời vụ). Điều này quyết định công thức tính thuế nền tảng.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex">
+                    <div class="flex-shrink-0 w-10 h-10 bg-btGreen rounded-full flex items-center justify-center text-white font-bold mr-4">2</div>
+                    <div>
+                        <h3 class="text-lg font-bold text-btDark">Nhập Liệu Nâng Cao (Chuẩn 3P)</h3>
+                        <p class="text-gray-600 text-sm mt-1">
+                            - <b>Tổng Gross:</b> Nhập tổng thu nhập trên hợp đồng.<br>
+                            - <b>Khoản Miễn Thuế:</b> Nhập các khoản phụ cấp như Cơm (730k), Điện thoại, Trang phục. Đây là bước quan trọng để tối ưu Net.<br>
+                            - <b>Cấu hình Bảo hiểm:</b> Nếu công ty đóng BH thấp hơn lương thực tế, hãy tick vào ô chọn và nhập mức lương đóng BHXH.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex">
+                    <div class="flex-shrink-0 w-10 h-10 bg-btDark rounded-full flex items-center justify-center text-white font-bold mr-4">3</div>
+                    <div>
+                        <h3 class="text-lg font-bold text-btDark">Phân Tích & Báo Cáo</h3>
+                        <p class="text-gray-600 text-sm mt-1">
+                            Xem kết quả chi tiết ở bảng bên phải. Đọc phần <b>"Góc nhìn chuyên gia"</b> để nhận lời khuyên tối ưu chi phí. Sử dụng nút <b>"Copy Báo Cáo"</b> trên thanh menu để lấy dữ liệu gửi email/chat ngay lập tức.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 p-4 bg-gray-100 rounded text-center text-xs text-gray-500 italic">
+                Ứng dụng được thiết kế độc quyền cho hệ sinh thái Build Talents.
+            </div>
+            <div class="mt-6 text-center">
+                 <button onclick="switchView('calculator')" class="bg-btOrange text-white px-8 py-3 rounded-full font-bold uppercase hover:bg-orange-600 transition shadow-lg">Bắt đầu ngay</button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-btDark text-white py-6 mt-auto border-t border-white/10">
+        <div class="container mx-auto px-4 text-center">
+            <h3 class="brand-font text-xl font-bold mb-1">BUILD TALENTS</h3>
+            <p class="text-xs opacity-70 mb-3">Strategic HR Solutions & Corporate Training</p>
+            <div class="w-16 h-0.5 bg-btOrange mx-auto mb-3"></div>
+            <p class="text-[10px] text-gray-400">© 2025 Bản quyền thuộc Rosie Đào Hạnh Giang.</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- CONSTANTS ---
+        const BASE_SALARY = 2340000; // 07/2024+
+        const PERIOD_CONFIG = {
+            'PAST': { self: 9000000, dep: 3600000 },
+            'PRESENT': { self: 11000000, dep: 4400000 },
+            'FUTURE': { self: 14000000, dep: 5500000 }
+        };
+
+        // --- STATE ---
+        let state = {
+            mode: 'GROSS_TO_NET', // GROSS_TO_NET | NET_TO_GROSS
+            period: 'PRESENT',
+            taxObject: 'RESIDENT', // RESIDENT | FREELANCE | NON_RESIDENT
+            isCustomIns: false,
+            chart: null
+        };
+
+        // --- NAVIGATION & UI HELPERS ---
+        function switchView(viewId) {
+            // Hide all
+            ['calculator', 'situations', 'guide'].forEach(v => {
+                document.getElementById('view-' + v).classList.add('hidden');
+                // Update nav active state (desktop)
+                const navBtn = document.getElementById('nav-' + v);
+                if(navBtn) {
+                    navBtn.classList.remove('active');
+                    if(v === viewId) navBtn.classList.add('active');
+                }
+            });
+            // Show target
+            document.getElementById('view-' + viewId).classList.remove('hidden');
+        }
+
+        function setMode(newMode) {
+            state.mode = newMode;
+            const btnG = document.getElementById('btn-g2n');
+            const btnN = document.getElementById('btn-n2g');
+            const label = document.getElementById('income-label');
+
+            if (newMode === 'GROSS_TO_NET') {
+                btnG.className = "flex-1 py-3 text-sm font-bold uppercase rounded bg-btDark text-white shadow-lg transition-all";
+                btnN.className = "flex-1 py-3 text-sm font-bold uppercase rounded text-gray-500 hover:bg-gray-100 transition-all";
+                label.innerText = "Tổng Thu nhập (Gross)";
+            } else {
+                btnG.className = "flex-1 py-3 text-sm font-bold uppercase rounded text-gray-500 hover:bg-gray-100 transition-all";
+                btnN.className = "flex-1 py-3 text-sm font-bold uppercase rounded bg-btDark text-white shadow-lg transition-all";
+                label.innerText = "Lương NET mong muốn";
+            }
+            calculate();
+        }
+
+        function updatePeriodConfig() {
+            state.period = document.getElementById('period-select').value;
+            calculate();
+        }
+
+        function toggleInsuranceInput() {
+            state.isCustomIns = document.getElementById('ins-toggle').checked;
+            document.getElementById('ins-custom-area').classList.toggle('hidden', !state.isCustomIns);
+            document.getElementById('ins-toggle-text').innerText = state.isCustomIns ? "Tùy chỉnh" : "Theo lương chính";
+            calculate();
+        }
+
+        function adjustDependents(delta) {
+            const el = document.getElementById('dependents-input');
+            let val = parseInt(el.value) || 0;
+            el.value = Math.max(0, val + delta);
+            calculate();
+        }
+
+        function formatCurrencyInput(input) {
+            let val = input.value.replace(/\D/g, '');
+            if(val) input.value = parseInt(val).toLocaleString('en-US');
+            calculate();
+        }
+
+        function parseVal(id) { return parseFloat(document.getElementById(id).value.replace(/,/g,'')) || 0; }
+        function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+
+        // --- CORE LOGIC ---
+
+        function getInsurance(baseSalary) {
+            const regionMin = parseInt(document.getElementById('region-select').value);
+            const bhCap = 20 * BASE_SALARY;
+            const tnCap = 20 * regionMin;
+
+            const baseBH = Math.min(baseSalary, bhCap);
+            const baseTN = Math.min(baseSalary, tnCap);
+
+            return {
+                baseUsed: baseSalary,
+                val: (baseBH * 0.08) + (baseBH * 0.015) + (baseTN * 0.01)
+            };
+        }
+
+        function getTax(taxableIncome) {
+            if (taxableIncome <= 0) return 0;
+            const type = document.getElementById('tax-object').value;
+
+            if (type === 'NON_RESIDENT') return taxableIncome * 0.20;
+            if (type === 'FREELANCE') {
+                return taxableIncome >= 2000000 ? taxableIncome * 0.10 : 0;
+            }
+
+            // RESIDENT
+            const m = taxableIncome / 1000000;
+            let t = 0;
+            if (m <= 5) t = m * 0.05;
+            else if (m <= 10) t = m * 0.10 - 0.25;
+            else if (m <= 18) t = m * 0.15 - 0.75;
+            else if (m <= 32) t = m * 0.20 - 1.65;
+            else if (m <= 52) t = m * 0.25 - 3.25;
+            else if (m <= 80) t = m * 0.30 - 5.85;
+            else t = m * 0.35 - 9.85;
+            
+            return t * 1000000;
+        }
+
+        function calculate() {
+            const mainInput = parseVal('income-input');
+            const nonTaxable = parseVal('nontax-input');
+            const deps = parseInt(document.getElementById('dependents-input').value) || 0;
+            const taxObj = document.getElementById('tax-object').value;
+            const periodCfg = PERIOD_CONFIG[state.period];
+
+            // Toggle Resident UI parts
+            const isResident = (taxObj === 'RESIDENT');
+            document.getElementById('resident-config').style.opacity = isResident ? "1" : "0.5";
+            document.getElementById('resident-config').style.pointerEvents = isResident ? "auto" : "none";
+            document.getElementById('row-deductions').style.display = isResident ? "flex" : "none";
+            
+            // Toggle Insurance UI: Freelance/Expat usually different, but for simplicity let's assume Freelance no Ins
+            const hasIns = (taxObj !== 'FREELANCE'); 
+            document.getElementById('insurance-config-group').style.display = hasIns ? "block" : "none";
+
+            let gross = 0, net = 0, tax = 0, ins = 0;
+            let deductions = isResident ? (periodCfg.self + deps * periodCfg.dep) : 0;
+            let customInsBase = parseVal('ins-base-input');
+
+            if (state.mode === 'GROSS_TO_NET') {
+                gross = mainInput;
+                
+                // Determine Insurance Base
+                let salaryForIns = 0;
+                if (hasIns) {
+                    // Logic: If custom, use custom. If full, assume Gross - NonTax is the base Salary.
+                    salaryForIns = state.isCustomIns ? customInsBase : Math.max(0, gross - nonTaxable);
+                }
+
+                ins = getInsurance(salaryForIns).val;
+                let beforeTax = gross - ins - nonTaxable;
+                let taxableIncome = Math.max(0, beforeTax - deductions);
+                
+                tax = getTax(taxableIncome);
+                net = gross - ins - tax; // Net includes non-taxable part implicitly (Cash flow)
+                
+            } else {
+                // NET TO GROSS
+                // Target Net = (Gross - NonTax - Ins - Tax) + NonTax
+                // Let TargetNetTaxablePart = Net - NonTax = Gross - NonTax - Ins - Tax
+                // We solve for "Salary" (Gross - NonTax)
+                let targetNet = mainInput;
+                let targetNetCore = targetNet - nonTaxable;
+                
+                let lower = targetNetCore;
+                let upper = targetNetCore * 1.6 + (state.isCustomIns ? 0 : 5000000);
+                let attempts = 0;
+
+                while (attempts < 100) {
+                    let guessSalary = (lower + upper) / 2; // This is Gross-NonTax
+                    
+                    let salaryForIns = 0;
+                    if(hasIns) {
+                        salaryForIns = state.isCustomIns ? customInsBase : guessSalary;
+                    }
+                    
+                    let insVal = getInsurance(salaryForIns).val;
+                    let beforeTax = guessSalary - insVal;
+                    let taxableIncome = Math.max(0, beforeTax - deductions);
+                    let taxVal = getTax(taxableIncome);
+                    
+                    let netCalc = guessSalary - insVal - taxVal;
+
+                    if (Math.abs(netCalc - targetNetCore) < 100) {
+                        gross = guessSalary + nonTaxable;
+                        ins = insVal;
+                        tax = taxVal;
+                        break;
+                    }
+
+                    if (netCalc < targetNetCore) lower = guessSalary;
+                    else upper = guessSalary;
+                    attempts++;
+                }
+                net = targetNet;
+            }
+
+            // --- DISPLAY RESULTS ---
+            document.getElementById('res-gross').innerText = fmt(gross);
+            document.getElementById('res-net').innerText = fmt(net);
+            document.getElementById('res-tax').innerText = fmt(tax);
+
+            document.getElementById('detail-gross').innerText = fmt(gross);
+            document.getElementById('detail-nontax').innerText = fmt(nonTaxable);
+            document.getElementById('detail-gross-taxable').innerText = fmt(gross - nonTaxable);
+            
+            document.getElementById('detail-ins-base-label').innerText = !hasIns ? "(Không đóng)" : `(Mức đóng: ${state.isCustomIns ? fmt(customInsBase) : fmt(gross - nonTaxable)})`;
+            document.getElementById('detail-total-ins').innerText = fmt(ins);
+            document.getElementById('detail-before-tax').innerText = fmt(gross - ins - nonTaxable);
+            
+            if(isResident) document.getElementById('detail-deductions').innerText = fmt(deductions);
+            
+            let finalTaxable = Math.max(0, gross - ins - nonTaxable - deductions);
+            document.getElementById('detail-taxable-income').innerText = fmt(finalTaxable);
+            document.getElementById('detail-pit').innerText = fmt(tax);
+            document.getElementById('detail-final-net').innerText = fmt(net);
+
+            generateAdvice(gross, tax, ins, nonTaxable, taxObj);
+            renderChart(net, tax, ins);
+        }
+
+        function generateAdvice(gross, tax, ins, nonTax, taxObj) {
+            const el = document.getElementById('expert-advice');
+            if(gross === 0) { el.innerText = "Chưa có dữ liệu."; return; }
+
+            let advice = "";
+            let percentTax = (tax/gross)*100;
+
+            if (taxObj === 'FREELANCE') {
+                advice = "💡 <b>Lưu ý pháp lý:</b> Với cộng tác viên, nếu thu nhập < 2 triệu/lần thì không cần khấu trừ 10%. Nếu tổng thu nhập năm ước tính < 132 triệu, hãy hướng dẫn họ làm cam kết 08/CK-TNCN để nhận đủ lương.";
+            } else if (taxObj === 'NON_RESIDENT') {
+                advice = "💡 <b>Chiến lược Expat:</b> Mức thuế 20% là rất cao. Hãy rà soát lại các khoản: Tiền nhà (tính thuế max 15%), Vé máy bay về phép (miễn thuế 1 lần/năm), Học phí con cái (trả trực tiếp trường) để tối ưu.";
+            } else {
+                // Resident
+                if(nonTax === 0 && gross > 10000000) {
+                     advice = "⚠️ <b>Chưa tối ưu:</b> Bạn chưa thiết lập các khoản miễn thuế (Cơm 730k, Điện thoại, Trang phục...). Cấu trúc lại lương có thể giúp nhân viên nhận thêm thu nhập Net mà chi phí công ty không đổi.";
+                } else if (percentTax > 20) {
+                    advice = `📉 <b>Gánh nặng thuế cao (${percentTax.toFixed(1)}%):</b> Nhân sự đang chịu thuế suất cao. Cân nhắc chuyển đổi thưởng sang Phúc lợi (Bảo hiểm nhân thọ/Hưu trí tự nguyện - miễn thuế tới 1tr/tháng) hoặc các chế độ không chịu thuế khác.`;
+                } else {
+                    advice = "✅ <b>Cấu trúc Ổn định:</b> Bảng lương cân đối. Hãy tập trung vào hiệu suất (MBOs) thay vì điều chỉnh lương lúc này.";
+                }
+            }
+            el.innerHTML = advice;
+        }
+
+        function renderChart(net, tax, ins) {
+            const ctx = document.getElementById('salaryChart').getContext('2d');
+            if (state.chart) state.chart.destroy();
+            state.chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Net (Thực nhận)', 'Thuế TNCN', 'Bảo hiểm'],
+                    datasets: [{
+                        data: [net, tax, ins],
+                        backgroundColor: ['#009688', '#F44336', '#FF9800'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: { legend: { display: false } } 
+                }
+            });
+        }
+
+        function copyReport() {
+            const t = `
+[BUILD TALENTS REPORT]
+----------------------
+1. TỔNG GROSS:    ${document.getElementById('detail-gross').innerText}
+2. KHẤU TRỪ:
+   - Bảo hiểm:    -${document.getElementById('detail-total-ins').innerText}
+   - Thuế TNCN:   -${document.getElementById('detail-pit').innerText}
+3. NET THỰC NHẬN: ${document.getElementById('detail-final-net').innerText}
+----------------------
+(*) Xác nhận bởi Rosie Dao - Build Talents.`;
+            navigator.clipboard.writeText(t).then(() => alert('Đã copy báo cáo!'));
+        }
+
+        // Init
+        switchView('calculator');
+        calculate();
+    </script>
+</body>
+</html>
